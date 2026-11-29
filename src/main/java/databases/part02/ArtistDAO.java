@@ -1,7 +1,14 @@
 package databases.part02;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.naming.spi.DirStateFactory.Result;
 
 /**
  * Data Access Object for the Artist table in the Chinook database.
@@ -34,6 +41,43 @@ public class ArtistDAO {
     public List<Artist> getArtists() {
         List<Artist> artists = new ArrayList<>();
 
+        Connection connection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try { 
+            connection = DriverManager.getConnection(this.connectionString);
+
+            preparedStatement = connection.prepareStatement("SELECT ArtistId, Name FROM Artist ORDER BY Name ASC");
+
+            resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                long id = resultSet.getLong("ArtistId");
+                String name = resultSet.getString("Name");
+
+                Artist artist = new Artist(id, name);
+                artists.add(artist);
+            } 
+        }catch (SQLException e) {
+                e.printStackTrace();
+            } finally {
+                try {
+                    if (resultSet != null) {
+                        resultSet.close();
+                    }
+                    if (preparedStatement != null) {
+                        preparedStatement.close();
+                    }
+                    if (connection != null) {
+                        connection.close();
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+
+
         /*
          * hint: see the class from part 1 for an example of how to connect to the
          * database and retrieve data from it. This time create new Artist objects
@@ -56,6 +100,42 @@ public class ArtistDAO {
      *         that id.
      */
     public Artist getArtistById(long id) {
+
+        Connection connection = null;
+        PreparedStatement preparedStatement = null;
+        ResultSet resultSet = null;
+
+        try {
+            connection = DriverManager.getConnection(this.connectionString);
+
+            preparedStatement = connection.prepareStatement("SELECT ArtistId, Name FROM Artist WHERE ArtistId = ?");
+            preparedStatement.setLong(1, id);
+
+            resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                String name = resultSet.getString("Name");
+                long artid = resultSet.getLong("ArtistId");
+
+                return new Artist(artid, name);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (resultSet != null) {
+                    resultSet.close();
+                }
+                if (preparedStatement != null) {
+                    preparedStatement.close();
+                }
+                if (connection != null) {
+                    connection.close();
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
         /*
          * hint: use similar code to the getArtists() method above, but add a WHERE
          * clause to the SQL query to only retrieve the artist with the specified id.
